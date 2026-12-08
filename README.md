@@ -17,7 +17,7 @@ Track the progress of long running work in Laravel: imports, exports, syncs, bac
 
 Status: feature complete for 1.0 and not yet released. Everything here is covered by tests, and the API is not expected to change before 1.0 unless testing finds a problem.
 
-**Contents:** [Why Milepost](#why-milepost) · [Requirements](#requirements) · [Installation](#installation) · [A first run](#a-first-run) · [Examples](#examples) · [Cost](#how-much-does-it-cost) · [Documentation](#documentation) · [Support](#support) · [Contributing](#contributing) · [License](#license)
+**Contents:** [Why Milepost](#why-milepost) · [Requirements](#requirements) · [Installation](#installation) · [A first run](#a-first-run) · [What it looks like](#what-it-looks-like) · [Examples](#examples) · [Cost](#how-much-does-it-cost) · [Documentation](#documentation) · [Support](#support) · [Contributing](#contributing) · [License](#license)
 
 ## Why Milepost
 
@@ -104,6 +104,19 @@ Show it to your users:
 ```blade
 <x-milepost::progress :run="$run" />
 ```
+
+## What it looks like
+
+The progress bar is plain HTML and CSS, with no Livewire, Alpine or build step. It takes its font and text color from the page around it, and the classes are easy to restyle. From top to bottom: a running run with a time estimate, a run with failed and skipped items, a run whose total is not known yet, and a run that completed, stalled and failed.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/farjadtahir/milepost/main/art/screenshots/progress-dark.png">
+    <img src="https://raw.githubusercontent.com/farjadtahir/milepost/main/art/screenshots/progress-light.png" alt="The Milepost progress bar in six states: running, running with failures, unknown total, completed, stalled and failed" width="520">
+  </picture>
+</p>
+
+The screenshots were rendered in a browser from the component's own stylesheet and status line. The page background, cards and font are the host page's, not part of the package.
 
 ## Examples
 
