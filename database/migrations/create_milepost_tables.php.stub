@@ -1,0 +1,67 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function getConnection(): ?string
+    {
+        return config('milepost.connection');
+    }
+
+    public function up(): void
+    {
+        Schema::create(config('milepost.tables.runs', 'milepost_runs'), function (Blueprint $table) {
+            $table->ulid('id')->primary();
+            $table->string('name')->index();
+            $table->string('type')->nullable()->index();
+            $table->string('status', 32)->default('pending')->index();
+
+            match (config('milepost.owner_key_type', 'int')) {
+                'uuid' => $table->nullableUuidMorphs('owner'),
+                'ulid' => $table->nullableUlidMorphs('owner'),
+                default => $table->nullableMorphs('owner'),
+            };
+
+            $table->ulid('parent_id')->nullable()->index();
+            $table->string('job_uuid')->nullable()->index();
+
+            $table->unsignedBigInteger('total')->nullable();
+            $table->unsignedBigInteger('processed_count')->default(0);
+            $table->unsignedBigInteger('failed_count')->default(0);
+            $table->unsignedBigInteger('skipped_count')->default(0);
+            $table->unsignedInteger('attempts')->default(0);
+
+            $table->json('checkpoint')->nullable();
+            $table->json('metadata')->nullable();
+            $table->text('last_error')->nullable();
+
+            $table->timestamp('heartbeat_at')->nullable()->index();
+            $table->timestamp('started_at')->nullable();
+            $table->timestamp('finished_at')->nullable()->index();
+            $table->timestamp('cancel_requested_at')->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create(config('milepost.tables.items', 'milepost_run_items'), function (Blueprint $table) {
+            $table->id();
+            $table->ulid('run_id');
+            $table->string('item_key', 191);
+            $table->string('status', 32);
+            $table->text('error')->nullable();
+            $table->json('metadata')->nullable();
+            $table->timestamps();
+
+            $table->unique(['run_id', 'item_key']);
+            $table->index(['run_id', 'status']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists(config('milepost.tables.items', 'milepost_run_items'));
+        Schema::dropIfExists(config('milepost.tables.runs', 'milepost_runs'));
+    }
+};

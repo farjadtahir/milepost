@@ -1,0 +1,20 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 5
+    paths:
+        - src
+        - config
+    ignoreErrors:
+        # The traits are written for applications to use, so the package never uses them itself.
+        -
+            identifier: trait.unused
+            paths:
+                - src/Concerns/HasRuns.php
+                - src/Concerns/InteractsWithRun.php
+                - src/Concerns/TracksCommandRun.php
+        # This is the package's own config file, which the application publishes into its config directory.
+        -
+            identifier: larastan.noEnvCallsOutsideOfConfig
+            path: config/milepost.php
