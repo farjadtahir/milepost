@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/farjadtahir/milepost/actions/workflows/tests.yml"><img src="https://github.com/farjadtahir/milepost/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/PHP-8.2%2B-777bb4" alt="PHP 8.2 and up">
-  <img src="https://img.shields.io/badge/Laravel-11%20%7C%2012%20%7C%2013-ff2d20" alt="Laravel 11, 12 and 13">
+  <img src="https://img.shields.io/badge/Laravel-12%20%7C%2013-ff2d20" alt="Laravel 12 and 13">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
 </p>
 
@@ -35,7 +35,7 @@ Status: feature complete for 1.0 and not yet released. Everything here is covere
 ## Requirements
 
 * PHP 8.2 or higher
-* Laravel 11, 12 or 13
+* Laravel 12 or 13
 
 ## Installation
 
