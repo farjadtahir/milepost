@@ -17,7 +17,7 @@ Track the progress of long running work in Laravel: imports, exports, syncs, bac
 
 Status: feature complete for 1.0 and not yet released. Everything here is covered by tests, and the API is not expected to change before 1.0 unless testing finds a problem.
 
-**Contents:** [Why Milepost](#why-milepost) · [Requirements](#requirements) · [Installation](#installation) · [A first run](#a-first-run) · [Documentation](#documentation) · [Support](#support) · [Contributing](#contributing) · [License](#license)
+**Contents:** [Why Milepost](#why-milepost) · [Requirements](#requirements) · [Installation](#installation) · [A first run](#a-first-run) · [Examples](#examples) · [Cost](#how-much-does-it-cost) · [Documentation](#documentation) · [Support](#support) · [Contributing](#contributing) · [License](#license)
 
 ## Why Milepost
 
@@ -104,6 +104,138 @@ Show it to your users:
 ```blade
 <x-milepost::progress :run="$run" />
 ```
+
+## Examples
+
+### Resume an import after a crash
+
+Save a cursor as you go. When the queue retries the job, it picks up where it stopped, and the run keeps one set of counts.
+
+```php
+public function handle(): void
+{
+    $after = $this->run()->checkpoint['last_id'] ?? 0;
+
+    Order::query()
+        ->where('id', '>', $after)
+        ->chunkById(500, function ($orders) {
+            foreach ($orders as $order) {
+                $this->run()->throwIfCancelled();
+
+                try {
+                    $order->exportToAccounting();
+                    $this->run()->advance((string) $order->getKey());
+                } catch (Throwable $e) {
+                    // Record the bad row and keep going.
+                    $this->run()->missed($e->getMessage(), (string) $order->getKey());
+                }
+            }
+
+            $this->run()->saveCheckpoint(['last_id' => $orders->last()->getKey()]);
+        });
+}
+```
+
+### Track a batch of jobs
+
+One parent run for the whole batch, and one child run for every job that implements `TracksRun`.
+
+```php
+$batch = Milepost::trackBatch(
+    Bus::batch([new ImportChunk(1), new ImportChunk(2), new ImportChunk(3)]),
+    'Import contacts',
+)->dispatch();
+
+$rollup = Milepost::runForBatch($batch)->rollup();
+
+$rollup->percentage;   // progress of the actual work across every child
+$rollup->failed;
+$rollup->isFinished();
+```
+
+### Track a command and a schedule
+
+```php
+// app/Console/Commands/SyncContacts.php
+use TracksCommandRun;
+
+// routes/console.php
+Schedule::command('contacts:sync')->hourly()->trackRun();
+Schedule::command('milepost:reconcile')->everyMinute();
+Schedule::command('milepost:prune')->daily();
+```
+
+### Handle a very large loop
+
+Hold the counts in memory and write them in batches, so a million items do not mean a million queries.
+
+```php
+$run = Run::start('Backfill', total: 1_000_000)->buffered(every: 500, seconds: 2);
+
+foreach ($rows as $row) {
+    $row->backfill();
+    $run->advance();
+}
+
+$run->complete(); // writes anything still waiting
+```
+
+### Show progress to your users
+
+Turn the API on in `config/milepost.php`, decide who may see a run, and drop in the component. Runs are visible to their owner only, until you say otherwise.
+
+```php
+// A service provider
+Milepost::authorizeUsing(
+    fn (?User $user, Run $run, string $ability) => $user?->isAdmin() || $run->owner?->is($user),
+);
+```
+
+```blade
+<x-milepost::progress :run="$run" />
+```
+
+```php
+$run->percentage();                  // 42.5
+$run->estimatedSecondsRemaining();   // 118
+$run->progressUrl();                 // a signed link, valid for an hour by default
+```
+
+### Get told when something goes wrong
+
+```php
+// config/milepost.php
+'notifications' => [
+    'enabled' => true,
+    'on' => ['failed', 'stalled'],
+    'channels' => ['mail'],
+    'routes' => ['mail' => 'ops@example.com'],
+],
+```
+
+A run that goes quiet is flagged as stalled by `milepost:reconcile`, and it moves back to running by itself if the work reports again.
+
+## How much does it cost?
+
+The cost of recording progress depends on how you record it:
+
+| Call | Database work |
+| --- | --- |
+| `advance()` | One update per call, and counters are added in the database so parallel workers never overwrite each other. |
+| `advance()` on a buffered run | One update for every `every` calls, or every `seconds`, whichever comes first. |
+| `advance($key)` | Written at once, together with the ledger entry that makes a retry safe. |
+| `shouldStop()` | Reads the database at most once per `stop_check_interval`, so it is cheap inside a loop. |
+
+The test suite has more than 140 tests, and CI runs them on SQLite, MySQL 8.4, MariaDB 11.4 and PostgreSQL 16, across PHP 8.2 to 8.4 and Laravel 12 and 13.
+
+The package ships a benchmark that prints time and query counts for each of these calls, with the final counts asserted so a fast but wrong result fails. It does not ship numbers, because numbers from one machine say little about yours. Run it against your own database:
+
+```bash
+composer bench
+MILEPOST_BENCH_ITEMS=50000 composer bench
+```
+
+See [Benchmarks](docs/benchmarks.md) for how to read the output and how to compare with another package fairly.
 
 ## Documentation
 
