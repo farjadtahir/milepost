@@ -18,7 +18,7 @@ abstract class TestCase extends Orchestra
     protected function defineEnvironment($app): void
     {
         $app['config']->set('database.default', 'testing');
-        $app['config']->set('database.connections.testing', $this->testConnection());
+        $app['config']->set('database.connections.testing', $this->databaseConnection());
 
         $app['config']->set('queue.default', 'sync');
         $app['config']->set('queue.failed.database', 'testing');
@@ -33,7 +33,7 @@ abstract class TestCase extends Orchestra
      *
      * @return array<string, mixed>
      */
-    protected function testConnection(): array
+    protected function databaseConnection(): array
     {
         $driver = (string) env('MILEPOST_TEST_DB', 'sqlite');
 
@@ -48,22 +48,20 @@ abstract class TestCase extends Orchestra
         ];
 
         return match ($driver) {
-            'mysql', 'mariadb' => [
+            'mysql', 'mariadb' => array_merge($server, [
                 'driver' => $driver,
-                ...$server,
                 'port' => $server['port'] ?? 3306,
                 'charset' => 'utf8mb4',
                 'collation' => 'utf8mb4_unicode_ci',
                 'strict' => true,
-            ],
-            'pgsql' => [
+            ]),
+            'pgsql' => array_merge($server, [
                 'driver' => 'pgsql',
-                ...$server,
                 'port' => $server['port'] ?? 5432,
                 'charset' => 'utf8',
                 'search_path' => 'public',
                 'sslmode' => 'prefer',
-            ],
+            ]),
             default => [
                 'driver' => 'sqlite',
                 'database' => ':memory:',
