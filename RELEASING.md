@@ -5,7 +5,7 @@ A checklist for tagging a version.
 ## Before 1.0
 
 * [ ] Confirm the Composer name (`farjadtahir/milepost`), the author and the license holder in `composer.json` and `LICENSE`.
-* [ ] Run the tests against MySQL or MariaDB and PostgreSQL, not only SQLite. The suite runs on SQLite today. The points to watch are the ULID and morph columns of the migration, the `incrementEach` call that also revives a stalled run with a `case` expression, and JSON columns.
+* [ ] The GitHub Actions jobs for MySQL, MariaDB and PostgreSQL are green. Before they existed the suite had only run on SQLite. The points to watch are the ULID and morph columns of the migration, the `incrementEach` call that also revives a stalled run with a `case` expression, and JSON columns.
 * [ ] Install the package from a path repository into a clean Laravel application. Publish the migration, run a tracked job on a real queue worker, open the progress bar with the API on, and cancel the run from the JSON endpoint.
 * [ ] Check the signed URL behind a proxy or load balancer, with your trusted proxy settings, because the signature depends on the URL the application sees.
 

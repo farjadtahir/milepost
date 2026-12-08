@@ -17,6 +17,16 @@ composer check
 
 `composer bench` runs the optional throughput benchmarks.
 
+## Testing on MySQL, MariaDB or PostgreSQL
+
+The tests use in memory SQLite by default. GitHub Actions also runs the whole suite on MySQL, MariaDB and PostgreSQL. To do the same on your machine, create an empty database whose name contains `test`, and set the server details:
+
+```bash
+MILEPOST_TEST_DB=mysql DB_DATABASE=milepost_test DB_USERNAME=root DB_PASSWORD=secret composer test
+```
+
+`MILEPOST_TEST_DB` is `mysql`, `mariadb` or `pgsql`. `DB_HOST` and `DB_PORT` are optional. Every test drops all tables in that database first, so the suite refuses to run unless the database name contains `test`. Never point it at a database you care about.
+
 ## Pull requests
 
 * Add or update tests for every change in behavior. A bug fix starts with a test that fails.

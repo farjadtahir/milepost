@@ -6,6 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Milepost\MilepostServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
+use RuntimeException;
 
 abstract class TestCase extends Orchestra
 {
@@ -17,12 +18,7 @@ abstract class TestCase extends Orchestra
     protected function defineEnvironment($app): void
     {
         $app['config']->set('database.default', 'testing');
-        $app['config']->set('database.connections.testing', [
-            'driver' => 'sqlite',
-            'database' => ':memory:',
-            'prefix' => '',
-            'foreign_key_constraints' => true,
-        ]);
+        $app['config']->set('database.connections.testing', $this->testConnection());
 
         $app['config']->set('queue.default', 'sync');
         $app['config']->set('queue.failed.database', 'testing');
@@ -30,8 +26,57 @@ abstract class TestCase extends Orchestra
         $app['config']->set('milepost.stop_check_interval', 0);
     }
 
+    /**
+     * The database for the tests. SQLite in memory unless MILEPOST_TEST_DB is
+     * mysql, mariadb or pgsql, in which case DB_HOST, DB_PORT, DB_DATABASE,
+     * DB_USERNAME and DB_PASSWORD describe the server.
+     *
+     * @return array<string, mixed>
+     */
+    protected function testConnection(): array
+    {
+        $driver = (string) env('MILEPOST_TEST_DB', 'sqlite');
+
+        $server = [
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT'),
+            'database' => env('DB_DATABASE', 'milepost_test'),
+            'username' => env('DB_USERNAME', 'root'),
+            'password' => env('DB_PASSWORD', ''),
+            'prefix' => '',
+            'prefix_indexes' => true,
+        ];
+
+        return match ($driver) {
+            'mysql', 'mariadb' => [
+                'driver' => $driver,
+                ...$server,
+                'port' => $server['port'] ?? 3306,
+                'charset' => 'utf8mb4',
+                'collation' => 'utf8mb4_unicode_ci',
+                'strict' => true,
+            ],
+            'pgsql' => [
+                'driver' => 'pgsql',
+                ...$server,
+                'port' => $server['port'] ?? 5432,
+                'charset' => 'utf8',
+                'search_path' => 'public',
+                'sslmode' => 'prefer',
+            ],
+            default => [
+                'driver' => 'sqlite',
+                'database' => ':memory:',
+                'prefix' => '',
+                'foreign_key_constraints' => true,
+            ],
+        };
+    }
+
     protected function defineDatabaseMigrations(): void
     {
+        $this->startFromAnEmptyDatabase();
+
         // Framework tables: jobs, failed_jobs and so on.
         $this->loadLaravelMigrations();
 
@@ -51,5 +96,25 @@ abstract class TestCase extends Orchestra
         }
 
         (include __DIR__.'/../database/migrations/create_milepost_tables.php.stub')->up();
+    }
+
+    /**
+     * A real database server keeps its tables between tests, so every test
+     * drops them all first. That is destructive, so it only runs against a
+     * database whose name contains "test".
+     */
+    protected function startFromAnEmptyDatabase(): void
+    {
+        if (config('database.connections.testing.driver') === 'sqlite') {
+            return;
+        }
+
+        $database = strtolower((string) config('database.connections.testing.database'));
+
+        if (! str_contains($database, 'test')) {
+            throw new RuntimeException("Refusing to drop every table in [{$database}]. Use a database whose name contains \"test\".");
+        }
+
+        Schema::dropAllTables();
     }
 }

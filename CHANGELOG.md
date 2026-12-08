@@ -4,6 +4,7 @@
 
 Phase 5:
 
+* The test suite runs on MySQL, MariaDB and PostgreSQL as well as SQLite, locally with `MILEPOST_TEST_DB` and in GitHub Actions.
 * Documentation moved into `docs/`: guides, testing, migrating from DirectoryTree Progress, a comparison and benchmarks.
 * `composer bench` runs throughput benchmarks that report time and query counts. They are skipped in normal test runs.
 * `CONTRIBUTING.md`, `SECURITY.md`, `UPGRADING.md` and `RELEASING.md`.
