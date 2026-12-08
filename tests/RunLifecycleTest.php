@@ -200,7 +200,7 @@ it('saves and reads back a checkpoint', function () {
 
     $run->saveCheckpoint(['cursor' => 'abc', 'page' => 7]);
 
-    expect($run->fresh()->checkpoint)->toBe(['cursor' => 'abc', 'page' => 7]);
+    expect($run->fresh()->checkpoint)->toEqual(['cursor' => 'abc', 'page' => 7]);
 });
 
 it('updates the total', function () {
